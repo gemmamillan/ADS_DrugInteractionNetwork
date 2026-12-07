@@ -16,6 +16,13 @@ print(f"Number of edges: {G.number_of_edges()}")
 
 print(f"Density: {nx.density(G):.6f}")
 
+#added -> weight
+if nx.is_weighted(G):
+    print(f"Weighted graph: Yes")
+else: 
+    print(f'Weighted graph: No')
+        
+
 if nx.is_directed(G):
     print(f"Directed graph: Yes")
     print(f"Weakly connected components: {nx.number_weakly_connected_components(G)}")
