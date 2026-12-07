@@ -1,4 +1,5 @@
 import networkx as nx
+from networkx.algorithms import bipartite, community
 
 G = nx.read_edgelist(
     "ChG-TargetDecagon_targets.csv",
@@ -37,4 +38,33 @@ print(f"Average degree: {sum(degrees)/len(degrees):.2f}")
 print(f"Maximum degree: {max(degrees)}")
 print(f"Minimum degree: {min(degrees)}")
 
-print('hola')
+
+#Graph Diameter
+#Extract the Largest Connected Component (LCC)
+# Diameter and shortest-path length fail on disconnected graphs
+largest_cc_nodes = max(nx.connected_components(G), key=len)
+G_lcc = G.subgraph(largest_cc_nodes).copy()
+
+print(f"Nodes in Largest Component: {G_lcc.number_of_nodes()} / {G.number_of_nodes()}")
+
+# --- Metric 1 & 2: Diameter and Average Shortest-Path Length ---
+# Warning: On graphs with >10,000 nodes, these two lines can take a few minutes
+diameter = nx.diameter(G_lcc)
+avg_path_length = nx.average_shortest_path_length(G_lcc)
+
+print(f"Diameter (LCC): {diameter}")
+print(f"Average Shortest-Path Length (LCC): {avg_path_length:.4f}")
+
+
+#Clustering coefficient
+# --- Metric 3: Bipartite Clustering Coefficient ---
+# Standard nx.average_clustering(G) is ALWAYS 0 in bipartite graphs (no triangles exist)
+bipartite_clustering = bipartite.average_clustering(G)
+print(f"Bipartite Clustering Coefficient: {bipartite_clustering:.4f}")
+
+# --- Metric 4: Community Structure (Louvain) ---
+communities = community.louvain_communities(G, seed=42)
+modularity = community.modularity(G, communities)
+
+print(f"Number of Communities: {len(communities)}")
+print(f"Modularity Score: {modularity:.4f}")
