@@ -8,7 +8,6 @@ G = nx.read_edgelist(
     data=False
 )
 
-
 # Original analysis (WITH CALCIUM)
 
 degree_centrality = nx.degree_centrality(G)
