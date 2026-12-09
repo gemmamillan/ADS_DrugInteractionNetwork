@@ -47,6 +47,11 @@ G_lcc = G.subgraph(largest_cc_nodes).copy()
 
 print(f"Nodes in Largest Component: {G_lcc.number_of_nodes()} / {G.number_of_nodes()}")
 
+#added
+lcc_percentage = (G_lcc.number_of_nodes() / G.number_of_nodes()) * 100
+print(f"Percentage in Largest Component: {lcc_percentage:.2f}%")
+#
+
 # --- Metric 1 & 2: Diameter and Average Shortest-Path Length ---
 # Warning: On graphs with >10,000 nodes, these two lines can take a few minutes
 diameter = nx.diameter(G_lcc)
