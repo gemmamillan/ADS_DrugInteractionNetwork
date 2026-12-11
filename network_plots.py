@@ -13,17 +13,18 @@ red, blue, gold = "tab:red", "tab:blue", "gold"
 with open(csv) as f:
     lines = [l.strip() for l in f if l.strip() and not l.startswith("#")]
 G = nx.parse_edgelist(lines, delimiter=",", nodetype=str, data=False)
-is_drug = lambda n: n.startswith("CID")
+is_drug = lambda n: n.startswith("CID") #checking whether it's a drug with its prefix
 short = lambda n: n.replace("CID", "").lstrip("0")
 
-#calcium is linked to 78% of the genes and hides the structure, so it is removed from figures 1 and 3 (figure 2 keeps it)
+#calcium is linked to 78% of the genes and hides the structure, so it is removed from figures 1 and 3 
+#(degree distribution keeps it bc in a histogram it's easier to see its effect without the visualisation being less clear)
 G2 = G.copy()
 G2.remove_node(calcium)
 
-#figure 1: overall network (largest component without calcium), top 10 drugs by degree highlighted
+#figure 1: overall network (largest component without calcium)
 lcc = G2.subgraph(max(nx.connected_components(G2), key=len))
 pos = nx.spring_layout(lcc, seed=42, iterations=60)
-hubs = sorted([n for n in lcc if is_drug(n)], key=lcc.degree, reverse=True)[:10]
+hubs = sorted([n for n in lcc if is_drug(n)], key=lcc.degree, reverse=True)[:10] #top 10 nodes by degree are highlighted (most important ones)
 plt.figure(figsize=(10, 8))
 nx.draw_networkx_edges(lcc, pos, alpha=0.05, width=0.3)
 nx.draw_networkx_nodes(lcc, pos, node_size=4, alpha=0.6,
@@ -53,9 +54,9 @@ plt.close()
 #figure 3: subnetwork of the top 20 drugs and top 20 genes by betweenness (without calcium)
 bc = nx.betweenness_centrality(G2, normalized=True)
 top_d = sorted([n for n in G2 if is_drug(n)], key=bc.get, reverse=True)[:20]
-top_g = sorted([n for n in G2 if not is_drug(n)], key=bc.get, reverse=True)[:20]
+top_g = sorted([n for n in G2 if not is_drug(n)], key=bc.get, reverse=True)[:20] #same filtering as in the first figure
 H = G2.subgraph(top_d + top_g)
-H = H.subgraph(max(nx.connected_components(H), key=len))
+H = H.subgraph(max(nx.connected_components(H), key=len)) #plot the connected components
 pos = nx.spring_layout(H, seed=42, k=0.4)
 plt.figure(figsize=(9, 7))
 nx.draw_networkx_edges(H, pos, alpha=0.3)
