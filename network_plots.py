@@ -1,5 +1,6 @@
 import sys
 import numpy as np
+import random
 import networkx as nx
 import matplotlib
 matplotlib.use("Agg")
@@ -104,4 +105,48 @@ plt.axis("off")
 plt.tight_layout()
 plt.savefig("fig5_shortest_path.png", dpi=200)
 plt.close()
-print("saved 5 figures")
+
+#figure 6: degree vs betweenness, popular targets (HTR2A) are not the same as bridges (KCNH2)
+names = {"3356": "HTR2A", "3757": "KCNH2", "1576": "CYP3A4", "55244": "SLC47A1"} #genes discussed in the conclusions
+plt.figure(figsize=(7.5, 5.5))
+for test, c, lab in ((is_drug, red, "drugs"), (lambda n: not is_drug(n), blue, "genes")):
+    nz = [n for n in G2 if test(n) and bc[n] > 0] #betweenness 0 cannot be shown here
+    plt.scatter([G2.degree(n) for n in nz], [bc[n] for n in nz], s=10, alpha=0.4, color=c, label=lab)
+for g, name in names.items():
+    plt.scatter(G2.degree(g), bc[g], s=70, color="gold", edgecolors="black", zorder=3) #important genes are highlighted
+    plt.annotate(name, (G2.degree(g), bc[g]), xytext=(6, 4), textcoords="offset points", fontsize=9)
+plt.xscale("log")
+plt.yscale("log")
+plt.xlabel("degree (number of interactions)")
+plt.ylabel("betweenness centrality")
+plt.title("degree vs betweenness without Ca2+ (nodes with betweenness > 0)")
+plt.legend()
+plt.tight_layout()
+plt.savefig("fig6_degree_vs_betweenness.png", dpi=200)
+plt.close()
+ 
+#figure 7: robustness: removing bridges fragments the network faster than removing hubs or random nodes
+by_bc = sorted(G2, key=bc.get, reverse=True) #highest betweenness first
+by_deg = sorted(G2, key=G2.degree, reverse=True) #highest degree first
+random.seed(42)
+by_rand = random.sample(list(G2), len(G2)) #random order as a control
+ 
+def lcc_curve(order, steps=50):
+    H = G2.copy()
+    out = [max(len(c) for c in nx.connected_components(H)) / len(G2)]
+    for n in order[:steps]:
+        H.remove_node(n) #remove one node, and then measure the largest component again
+        out.append(max(len(c) for c in nx.connected_components(H)) / len(G2))
+    return out
+ 
+plt.figure(figsize=(7, 4.5))
+for order, lab in ((by_bc, "highest betweenness"), (by_deg, "highest degree"), (by_rand, "random")):
+    plt.plot(lcc_curve(order), label=lab)
+plt.xlabel("nodes removed")
+plt.ylabel("largest component (fraction of the network without Ca2+)") #starts below 1 because many genes only bind to Ca
+plt.title("robustness of the network to node removal")
+plt.legend()
+plt.tight_layout()
+plt.savefig("fig7_robustness.png", dpi=200)
+plt.close()
+print("saved 7 figures")
