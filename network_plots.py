@@ -15,8 +15,9 @@ with open(csv) as f:
 G = nx.parse_edgelist(lines, delimiter=",", nodetype=str, data=False)
 is_drug = lambda n: n.startswith("CID") #checking whether it's a drug with its prefix
 short = lambda n: n.replace("CID", "").lstrip("0")
+comps = sorted(nx.connected_components(G), key=len, reverse=True) #connected components are found by BFS traversal for later plot
 
-#calcium is linked to 78% of the genes and hides the structure, so it is removed from figures 1 and 3 
+#calcium is linked to 78% of the genes and hides the structure, so it is removed from figures 1, 3 and 5 
 #(degree distribution keeps it bc in a histogram it's easier to see its effect without the visualisation being less clear)
 G2 = G.copy()
 G2.remove_node(calcium)
@@ -57,15 +58,50 @@ top_d = sorted([n for n in G2 if is_drug(n)], key=bc.get, reverse=True)[:20]
 top_g = sorted([n for n in G2 if not is_drug(n)], key=bc.get, reverse=True)[:20] #same filtering as in the first figure
 H = G2.subgraph(top_d + top_g)
 H = H.subgraph(max(nx.connected_components(H), key=len)) #plot the connected components
-pos = nx.spring_layout(H, seed=42, k=0.4)
+pos3 = nx.spring_layout(H, seed=42, k=0.4)
 plt.figure(figsize=(9, 7))
-nx.draw_networkx_edges(H, pos, alpha=0.3)
-nx.draw_networkx_nodes(H, pos, node_size=[300 + 40000 * bc[n] for n in H],
+nx.draw_networkx_edges(H, pos3, alpha=0.3)
+nx.draw_networkx_nodes(H, pos3, node_size=[300 + 40000 * bc[n] for n in H],
                        node_color=[red if is_drug(n) else blue for n in H], alpha=0.85)
-nx.draw_networkx_labels(H, pos, labels={n: short(n) for n in H}, font_size=6)
+nx.draw_networkx_labels(H, pos3, labels={n: short(n) for n in H}, font_size=6)
 plt.title("top betweenness nodes (red = drugs, blue = genes, size = betweenness)")
 plt.axis("off")
 plt.tight_layout()
 plt.savefig("fig3_subnetwork.png", dpi=200)
 plt.close()
-print("saved 3 figures")
+
+#figure 4: size of each connected component (log scale because of the giant one)
+plt.figure(figsize=(7, 4.5))
+sizes = [len(c) for c in comps]
+bars = plt.bar(range(1, len(sizes) + 1), sizes, color=["grey"] + ["tab:orange"] * (len(sizes) - 1)) #one bar per component, highlighting the greatest one
+plt.bar_label(bars, fontsize=8)
+plt.yscale("log") #we need to sacle it logarithmically because if not, the small components would not be visible
+plt.xticks(range(1, len(sizes) + 1))
+plt.xlabel("component")
+plt.ylabel("number of nodes")
+plt.title("size of the 12 connected components")
+plt.tight_layout()
+plt.savefig("fig4_component_sizes.png", dpi=200)
+plt.close()
+
+#figure 5: longest shortest path from the top betweenness drug, drawn inside the whole network (same layout as figure 1)
+source = max([n for n in lcc if is_drug(n)], key=bc.get)
+dist = nx.single_source_shortest_path_length(lcc, source)
+#taking the drug with the largest distance gives the farthest drug from the top-betweenness drug, longest shortest path is drawn from it
+target = max([n for n in lcc if is_drug(n)], key=dist.get)
+#with the following lines, we graphically highlight the path 
+path = nx.shortest_path(lcc, source, target) 
+path_edges = list(zip(path, path[1:]))
+plt.figure(figsize=(10, 8))
+nx.draw_networkx_edges(lcc, pos, alpha=0.05, width=0.3)
+nx.draw_networkx_nodes(lcc, pos, node_size=4, alpha=0.3, node_color="lightgrey") #rest of the network appears more dim in the background
+nx.draw_networkx_edges(lcc, pos, edgelist=path_edges, width=2.5, edge_color="black")
+nx.draw_networkx_nodes(lcc, pos, nodelist=path, node_size=[60 + 15000 * bc[n] for n in path], edgecolors="black",
+                       node_color=[red if is_drug(n) else blue for n in path])
+nx.draw_networkx_labels(lcc, pos, labels={n: short(n) for n in path}, font_size=7, verticalalignment="bottom")
+plt.title(f"longest shortest path from the top betweenness drug ({len(path_edges)} edges; red = drugs, blue = genes)")
+plt.axis("off")
+plt.tight_layout()
+plt.savefig("fig5_shortest_path.png", dpi=200)
+plt.close()
+print("saved 5 figures")
